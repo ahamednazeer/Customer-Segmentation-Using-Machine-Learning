@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64
+        - linux/arm64
+    container_name: customer-segmentation-backend-dev
+    ports:
+      - "8000:8000"
+    environment:
+      - CS_JWT_SECRET=${CS_JWT_SECRET:-dev-secret-key}
+      - CS_DB_URL=sqlite:///./data/app.db
+      - CS_UPLOAD_DIR=./uploads
+      - CS_EXPORT_DIR=./exports
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/data:/app/data
+      - ./backend/uploads:/app/uploads
+      - ./backend/exports:/app/exports
+    networks:
+      - customer-segmentation-network
+    restart: unless-stopped
+    command: ["python", "-m", "src.app"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+      platforms:
+        - linux/amd64
+        - linux/arm64
+    container_name: customer-segmentation-frontend-dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.js:/app/vite.config.js
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    networks:
+      - customer-segmentation-network
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+networks:
+  customer-segmentation-network:
+    driver: bridge

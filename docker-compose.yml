@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  backend:
+    image: ahamednazeer/customer_segmentation:backend-0.1
+    container_name: customer-segmentation-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - CS_JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
+      - CS_DB_URL=sqlite:///./data/app.db
+      - CS_UPLOAD_DIR=./uploads
+      - CS_EXPORT_DIR=./exports
+      - MPLCONFIGDIR=/tmp/matplotlib
+    volumes:
+      - ./backend/data:/app/data
+      - ./backend/uploads:/app/uploads
+      - ./backend/exports:/app/exports
+    networks:
+      - customer-segmentation-network
+    restart: unless-stopped
+
+  frontend:
+    image: ahamednazeer/customer_segmentation:0.1
+    container_name: customer-segmentation-frontend
+    ports:
+      - "8002:3000"   # host:container (frontend listens on 3000 inside container)
+    environment:
+      - VITE_API_URL=http://backend:8000
+    networks:
+      - customer-segmentation-network
+    restart: unless-stopped
+
+networks:
+  customer-segmentation-network:
+    driver: bridge
